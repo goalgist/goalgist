@@ -15,7 +15,7 @@ const StepsOutput = z.object({
         sources: z.array(z.string()).describe("Labels of the sources that support this step, like S1"),
       }),
     )
-    .max(MAX_OPEN),
+    .describe(`Up to ${MAX_OPEN} steps`),
 });
 
 /**

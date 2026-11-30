@@ -19,7 +19,7 @@ export const KeyPoints = z.object({
           .describe("For transcripts: seconds from the [m:ss] marker where this is said; otherwise null"),
       }),
     )
-    .max(8),
+    .describe("Up to 8 points"),
 });
 export type KeyPoints = z.infer<typeof KeyPoints>;
 
@@ -62,5 +62,6 @@ export async function extractKeyPoints(
 
   const cost = costUsd(response.model, response.usage);
   if (response.stop_reason === "refusal" || !response.parsed_output) return { points: [], costUsd: cost };
-  return { points: response.parsed_output.points, costUsd: cost };
+  // Structured outputs don't enforce list lengths, so the limit is applied here.
+  return { points: response.parsed_output.points.slice(0, 8), costUsd: cost };
 }

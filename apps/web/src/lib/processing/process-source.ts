@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { chunkText, chunkTranscript } from "./chunk";
 import { embedTexts } from "./embed";
 import { refreshBrief } from "@/lib/coaching/brief";
+import { searchMode } from "@/lib/coaching/retrieve";
 import { topUpNextSteps } from "@/lib/coaching/next-steps";
 import { recordUsage } from "@/lib/usage";
 import { extractKeyPoints } from "./key-points";
@@ -42,7 +43,8 @@ async function processSourceNow(sourceId: string): Promise<void> {
     const chunks = source.type === "youtube" ? chunkTranscript(source.raw_text) : chunkText(source.raw_text);
     if (chunks.length === 0) throw new Error("No text to process");
 
-    const vectors = await embedTexts(chunks.map((c) => c.text));
+    // Full-text search (the default) needs no embeddings; vector search is optional (SEARCH_MODE=embeddings).
+    const vectors = searchMode() === "embeddings" ? await embedTexts(chunks.map((c) => c.text)) : null;
 
     await db.from("chunks").delete().eq("source_id", sourceId);
     const { error: insertError } = await db.from("chunks").insert(
@@ -52,7 +54,7 @@ async function processSourceNow(sourceId: string): Promise<void> {
         user_id: source.user_id,
         text: c.text,
         timestamp_sec: c.timestampSec,
-        embedding: JSON.stringify(vectors[i]),
+        embedding: vectors ? JSON.stringify(vectors[i]) : null,
       })),
     );
     if (insertError) throw new Error(`Could not store chunks: ${insertError.message}`);

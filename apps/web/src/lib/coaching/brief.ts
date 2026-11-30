@@ -11,10 +11,10 @@ const Item = z.object({
   sources: z.array(z.string()).describe("Labels of the sources this comes from, like S1"),
 });
 const BriefOutput = z.object({
-  knowns: z.array(Item).max(6).describe("What the learner now knows that matters for the goal"),
-  insights: z.array(Item).max(5).describe("Non-obvious takeaways that change what they should do"),
-  openQuestions: z.array(Item).max(4).describe("Things the sources leave unresolved or disagree on"),
-  decisions: z.array(Item).max(4).describe("Choices the sources point to, such as a tool or approach"),
+  knowns: z.array(Item).describe("Up to 6 things the learner now knows that matter for the goal"),
+  insights: z.array(Item).describe("Up to 5 non-obvious takeaways that change what they should do"),
+  openQuestions: z.array(Item).describe("Up to 4 things the sources leave unresolved or disagree on"),
+  decisions: z.array(Item).describe("Up to 4 choices the sources point to, such as a tool or approach"),
 });
 
 /**
@@ -40,16 +40,18 @@ export async function refreshBrief(db: SupabaseClient, goalId: string): Promise<
   const cost = costUsd(response.model, response.usage);
   if (response.stop_reason === "refusal" || !response.parsed_output) return cost;
 
-  const cite = (items: z.infer<typeof Item>[]) =>
+  // Structured outputs don't enforce list lengths, so the limits are applied here.
+  const cite = (items: z.infer<typeof Item>[], max: number) =>
     items
       .map((i) => ({ text: i.text, sourceIds: [...new Set(i.sources.map(rendered.idFor).filter((id): id is string => !!id))] }))
-      .filter((i) => i.sourceIds.length > 0);
+      .filter((i) => i.sourceIds.length > 0)
+      .slice(0, max);
   const out = response.parsed_output;
   const content: Brief = {
-    knowns: cite(out.knowns),
-    insights: cite(out.insights),
-    openQuestions: cite(out.openQuestions),
-    decisions: cite(out.decisions),
+    knowns: cite(out.knowns, 6),
+    insights: cite(out.insights, 5),
+    openQuestions: cite(out.openQuestions, 4),
+    decisions: cite(out.decisions, 4),
   };
 
   const { error } = await db

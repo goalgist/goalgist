@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(30);
+select plan(34);
 
 -- 1. All 8 tables exist.
 select has_table('public', t, 'table ' || t || ' exists')
@@ -116,6 +116,23 @@ select is(
   'match_chunks returns the video timestamp for citations'
 );
 
+-- Full-text search: any word can match, best match first; vague questions fall back to recent passages.
+select is(
+  (select text from public.search_chunks('aaaaaaaa-0000-0000-0000-000000000001', 'how should I deploy?', 5) limit 1),
+  'Deploy to Vercel early',
+  'search_chunks finds the passage that shares words with the question'
+);
+select is(
+  (select count(*)::int from public.search_chunks('aaaaaaaa-0000-0000-0000-000000000001', 'react on vercel', 5)),
+  2,
+  'search_chunks matches any word of the question, not all of them'
+);
+select is(
+  (select count(*)::int from public.search_chunks('aaaaaaaa-0000-0000-0000-000000000001', 'quantum entanglement', 5)),
+  2,
+  'search_chunks falls back to recent passages when nothing matches'
+);
+
 -- Next steps: the owner can tick off or rate a step, but not rewrite it. Usage is server-only.
 reset role;
 insert into public.next_steps (id, goal_id, user_id, text, source_ids)
@@ -155,6 +172,11 @@ select is(
      (array[1.0::real] || array_fill(0.0::real, array[1535]))::extensions.vector, 8)),
   0,
   'another user gets no passages from match_chunks'
+);
+select is(
+  (select count(*)::int from public.search_chunks('aaaaaaaa-0000-0000-0000-000000000001', 'react', 5)),
+  0,
+  'another user gets no passages from search_chunks'
 );
 
 select throws_ok(

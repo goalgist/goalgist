@@ -4,7 +4,8 @@ import { json, preflight } from "@/lib/api/cors";
 import { answerQuestion, type Passage } from "@/lib/coaching/chat";
 import { resolveCitations } from "@/lib/coaching/citations";
 import { goalSummary, type GoalRow } from "@/lib/coaching/context";
-import { EmbeddingRateLimitError, embedTexts } from "@/lib/processing/embed";
+import { retrievePassages } from "@/lib/coaching/retrieve";
+import { EmbeddingRateLimitError } from "@/lib/processing/embed";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUsageToday, LIMITS, recordUsage } from "@/lib/usage";
 
@@ -61,24 +62,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .select("id, role, content, created_at")
       .single();
 
-  // Retrieve the goal's closest passages (row-level security applies through the user's client).
+  // Find the passages to answer from (row-level security applies through the user's client).
   let passages: Passage[] = [];
+  let retrievalCost = 0;
   try {
-    const [vector] = await embedTexts([question], "query");
-    const { data: matches, error } = await auth.supabase.rpc("match_chunks", {
-      p_goal_id: goalId,
-      p_query: JSON.stringify(vector),
-      p_count: 8,
-    });
-    if (error) throw error;
-    const details = await resolveCitations(
-      auth.supabase,
-      (matches ?? []).map((m: { id: string }) => m.id),
-    );
-    passages = (matches ?? []).flatMap((m: { id: string; text: string; timestamp_sec: number | null }) => {
-      const d = details.get(m.id);
-      return d ? [{ chunkId: m.id, text: m.text, title: d.title, type: d.type, timestampSec: m.timestamp_sec }] : [];
-    });
+    const found = await retrievePassages(auth.supabase, goalId, question);
+    passages = found.passages;
+    retrievalCost = found.costUsd;
   } catch (error) {
     console.error("chat: retrieval failed", error);
     const message =
@@ -125,7 +115,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   await recordUsage(auth.user.id, {
     goodMessages: tier === "good" ? 1 : 0,
     fallbackMessages: tier === "fallback" ? 1 : 0,
-    spendUsd: result.costUsd,
+    spendUsd: result.costUsd + retrievalCost,
   });
 
   // Cite-or-drop: an answer that relies on no passage is replaced with an honest "not found".
