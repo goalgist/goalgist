@@ -5,6 +5,7 @@ import { api, getLastGoalId, setLastGoalId, type Goal } from '@/lib/api';
 import { ensureDevSession, signInWithGoogle, signInWithPasswordForDev, signOut } from '@/lib/auth';
 import { captureActiveTab } from '@/lib/capture';
 import { readActivePage, type PageInfo } from '@/lib/page';
+import { Brand } from '@/components/Brand';
 import { supabase } from '@/lib/supabase';
 import { isYouTubeWatchUrl } from '@/lib/youtube';
 
@@ -16,14 +17,6 @@ const LEVEL_LABELS: Record<Level, string> = {
   experienced: 'Experienced',
 };
 
-function Brand() {
-  return (
-    <div className="brand">
-      <span className="brand-mark" aria-hidden="true" />
-      GoalGist
-    </div>
-  );
-}
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -188,13 +181,13 @@ function SignedIn({ email }: { email: string }) {
 
           <section className="popup-section">
             {page && (
-              <>
+              <div className="page-card">
                 <div className="page-meta">
                   <span className="field-label">This page</span>
                   <span className="page-kind">{pageKind(page)}</span>
                 </div>
                 <p className="page-title">{page.title || page.url}</p>
-              </>
+              </div>
             )}
             {pageError && <p className="hint">Open a web page or YouTube video to save it here.</p>}
             {goal && <SaveForm goal={goal} disabled={!page} />}
@@ -242,7 +235,7 @@ function SaveForm({ goal, disabled }: { goal: Goal; disabled: boolean }) {
     return (
       <div className="saved" role="status">
         <p className="saved-title">
-          <span className="highlight highlight-swipe">Saved to {goal.name}</span>
+          <span className="highlight-swipe">Saved to {goal.name}</span>
         </p>
         <p className="hint">{state.detail} Getting the gist now; it appears in the goal panel.</p>
       </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { api, getLastGoalId, setLastGoalId, type Goal, type Overview, type Source } from '@/lib/api';
 import { ensureDevSession } from '@/lib/auth';
+import { Brand } from '@/components/Brand';
 import { supabase } from '@/lib/supabase';
 import { AskTab } from './AskTab';
 import { CoachTab } from './CoachTab';
@@ -14,14 +15,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'saved', label: 'Saved' },
 ];
 
-function Brand() {
-  return (
-    <div className="brand">
-      <span className="brand-mark" aria-hidden="true" />
-      GoalGist
-    </div>
-  );
-}
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
