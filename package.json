@@ -13,7 +13,8 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "test": "pnpm -r --if-present test"
   },
   "devDependencies": {
     "supabase": "^3.4.0",

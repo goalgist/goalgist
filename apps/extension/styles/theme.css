@@ -1,0 +1,344 @@
+/*
+ * GoalGist extension theme: the same clean product system as the website. Slate neutrals carry the
+ * layout, one brand blue marks actions and focus, and a pale highlighter mark is kept for key points.
+ */
+@import '@fontsource-variable/instrument-sans';
+
+:root {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-subtle: #f8fafc;
+  --surface: #ffffff;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #94a3b8;
+
+  --accent: #3b5bdb;
+  --accent-hover: #2f4ac2;
+  --accent-soft: #eef2ff;
+  --accent-text: #ffffff;
+
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --neutral-soft: #f1f5f9;
+  --mark: #fef3a7;
+  --mark-text: inherit;
+
+  --font: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Type scale (~1.2): 12 / 13 / 14 / 16 / 18 / 22 */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0d1222;
+    --bg-subtle: #111830;
+    --surface: #141c34;
+    --border: #232d4a;
+    --border-strong: #33406a;
+    --text: #e8ebf4;
+    --text-2: #a9b2c9;
+    --text-3: #6f7a98;
+
+    --accent: #6b86ff;
+    --accent-hover: #869bff;
+    --accent-soft: #1c2650;
+    --accent-text: #0d1222;
+
+    --success: #4ade80;
+    --success-soft: #14321f;
+    --info: #93b4ff;
+    --info-soft: #1a2a55;
+    --danger: #fca5a5;
+    --danger-soft: #3a1820;
+    --neutral-soft: #1b2340;
+    --mark: rgba(250, 204, 21, 0.14);
+    --mark-text: #fde68a;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Brand ---------- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.brand-mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---------- Controls ---------- */
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-md);
+  padding: 8px 10px;
+  box-shadow: var(--shadow-sm);
+}
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--text-3);
+}
+.textarea {
+  resize: vertical;
+  min-height: 40px;
+}
+.select {
+  appearance: none;
+  padding-right: 30px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-2) 50%),
+    linear-gradient(135deg, var(--text-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 52%,
+    calc(100% - 11px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.select-goal {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.button-primary {
+  width: 100%;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.button-primary:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+.button-secondary {
+  width: 100%;
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.button-secondary:not(:disabled):hover {
+  background: var(--bg-subtle);
+}
+
+.text-button {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.text-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text-button-quiet {
+  color: var(--text-2);
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+.error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Badges ---------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.badge-success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.badge-info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+.badge-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.badge-neutral {
+  background: var(--neutral-soft);
+  color: var(--text-2);
+}
+
+/* ---------- Key points keep the brand's highlighter idea, quietly ---------- */
+
+.highlight {
+  color: var(--mark-text);
+  background: linear-gradient(transparent 55%, var(--mark) 55%);
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+@media (prefers-color-scheme: dark) {
+  .highlight {
+    background: var(--mark);
+    padding: 0 2px;
+  }
+}
+
+/* The one motion: a short confirmation when a save lands. */
+.highlight-swipe {
+  animation: land 360ms ease-out both;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .highlight-swipe {
+    animation: none;
+  }
+}

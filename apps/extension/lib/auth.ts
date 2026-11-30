@@ -40,8 +40,37 @@ export async function signInWithGoogle(): Promise<void> {
 export async function signInWithPasswordForDev(email: string, password: string): Promise<void> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  await browser.storage.local.remove(DEV_AUTO_SIGN_IN_OFF);
+}
+
+/** Set when you sign out in dev, so auto sign-in doesn't sign you straight back in. Cleared by a manual sign-in. */
+const DEV_AUTO_SIGN_IN_OFF = 'goalgist:devAutoSignInOff';
+
+/**
+ * Development builds only (`pnpm dev:ext`): signs in as the local dev user from apps/extension/.env
+ * (WXT_DEV_EMAIL / WXT_DEV_PASSWORD) when there is no session. Production builds compile this to a no-op.
+ * Returns true when a session exists afterwards.
+ */
+export async function ensureDevSession(): Promise<boolean> {
+  if (!import.meta.env.DEV) return false;
+  const email = import.meta.env.WXT_DEV_EMAIL;
+  const password = import.meta.env.WXT_DEV_PASSWORD;
+  if (!email || !password) return false;
+
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return true;
+  const flags = await browser.storage.local.get(DEV_AUTO_SIGN_IN_OFF);
+  if (flags[DEV_AUTO_SIGN_IN_OFF]) return false;
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    console.warn('[goalgist] dev auto sign-in failed:', error.message);
+    return false;
+  }
+  return true;
 }
 
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
+  if (import.meta.env.DEV) await browser.storage.local.set({ [DEV_AUTO_SIGN_IN_OFF]: true });
 }

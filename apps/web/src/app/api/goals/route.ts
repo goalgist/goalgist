@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { track } from "@/lib/analytics";
 import { CreateGoalInput } from "@goalgist/shared";
 import { authenticate } from "@/lib/api/auth";
 import { json, preflight } from "@/lib/api/cors";
@@ -47,5 +49,7 @@ export async function POST(request: Request) {
     .single();
   if (error) return json(request, { error: "could_not_create_goal" }, 500);
 
+  const userId = auth.user.id;
+  after(() => track(userId, "goal_created", { goal_id: data.id, level: input.level, surface: "extension" }));
   return json(request, { goal: data }, 201);
 }
