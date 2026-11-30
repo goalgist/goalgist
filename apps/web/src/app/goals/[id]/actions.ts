@@ -10,7 +10,6 @@ import { recordUsage } from "@/lib/usage";
 /** Ticks off, reopens, skips or rates a next step. Row-level security limits this to the user's own steps. */
 export async function updateStep(form: FormData) {
   const id = String(form.get("id") ?? "");
-  const goalId = String(form.get("goalId") ?? "");
   const status = form.get("status");
   const feedback = form.get("feedback");
 
@@ -36,5 +35,6 @@ export async function updateStep(form: FormData) {
       }
     });
   }
-  revalidatePath(`/goals/${goalId}`);
+  // Refresh the page and the sidebar, whose step counts change too.
+  revalidatePath("/goals", "layout");
 }

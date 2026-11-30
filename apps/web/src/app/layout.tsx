@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import { Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import "./pages.css";
 
-const ui = Schibsted_Grotesk({ variable: "--font-ui-face", subsets: ["latin"] });
-const gist = Newsreader({ variable: "--font-gist-face", subsets: ["latin"], style: ["normal", "italic"] });
+const sans = Instrument_Sans({ variable: "--font-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "GoalGist", template: "%s · GoalGist" },
-  description: "Save videos and articles to a goal, get the gist, and know your next step.",
+  title: { default: "GoalGist: turn what you save into what you do next", template: "%s · GoalGist" },
+  description:
+    "Save YouTube videos and articles to a goal. GoalGist pulls out what matters, answers from your sources and tells you the next step.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${ui.variable} ${gist.variable}`}>
+    <html lang="en" className={sans.variable}>
       <body>{children}</body>
     </html>
   );

@@ -1,14 +1,13 @@
-import { Suspense } from "react";
-import { PageLoading } from "@/components/page-loading";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { SiteHeader } from "@/components/site-header";
+import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
+import { Brand } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/server";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-// The page frame renders instantly; the signed-in content streams in behind it.
 export default function LoginPage(props: PageProps<"/login">) {
   return (
     <Suspense fallback={<PageLoading />}>
@@ -27,13 +26,16 @@ async function LoginPageContent({ searchParams }: PageProps<"/login">) {
   if (data.user) redirect(next);
 
   return (
-    <div className="page">
-      <SiteHeader signedIn={false} />
-      <main className="login">
-        <h1 className="login-title">Sign in to see your goals</h1>
-        <p className="hint">Use the same account as the GoalGist extension.</p>
+    <main className="auth">
+      <div className="auth-brand">
+        <Brand />
+      </div>
+      <div className="auth-card card">
+        <h1 className="auth-title">Sign in to GoalGist</h1>
+        <p className="muted">Use the same account as the Chrome extension. New here? Signing in creates your account.</p>
         <LoginForm next={next} error={error} showDev={process.env.NODE_ENV === "development"} />
-      </main>
-    </div>
+      </div>
+      <p className="subtle auth-legal">By continuing you agree to use GoalGist for your own learning goals.</p>
+    </main>
   );
 }
