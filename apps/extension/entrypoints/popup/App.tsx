@@ -6,13 +6,24 @@ import { ensureDevSession, signInWithGoogle, signInWithPasswordForDev, signOut }
 import { captureActiveTab } from '@/lib/capture';
 import { readActivePage, type PageInfo } from '@/lib/page';
 import { supabase } from '@/lib/supabase';
+import { isYouTubeWatchUrl } from '@/lib/youtube';
 
-const LEVEL_LABELS: Record<GoalLevel, string> = {
+type Level = (typeof GoalLevel.options)[number];
+
+const LEVEL_LABELS: Record<Level, string> = {
   beginner: 'Beginner',
   some_experience: 'Some experience',
   experienced: 'Experienced',
 };
-type GoalLevel = (typeof GoalLevel.options)[number];
+
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-mark" aria-hidden="true" />
+      GoalGist
+    </div>
+  );
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -27,7 +38,13 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <main className="popup">Loading…</main>;
+  if (session === undefined) {
+    return (
+      <main className="popup">
+        <Brand />
+      </main>
+    );
+  }
   return session ? <SignedIn email={session.user.email ?? ''} /> : <SignedOut />;
 }
 
@@ -41,7 +58,7 @@ function SignedOut() {
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sign-in failed');
+      setError(e instanceof Error ? e.message : 'Sign-in failed. Try again.');
     } finally {
       setBusy(false);
     }
@@ -55,24 +72,32 @@ function SignedOut() {
 
   return (
     <main className="popup">
-      <h1>GoalGist</h1>
-      <p className="muted">Save anything. Get the gist. Take the next step.</p>
-      <button disabled={busy} onClick={() => run(signInWithGoogle)}>
-        Sign in with Google
-      </button>
+      <Brand />
+      <section className="welcome">
+        <p className="welcome-lede">Save what you learn. Get the gist. Take the next step.</p>
+        <button className="button button-primary" disabled={busy} onClick={() => run(signInWithGoogle)}>
+          Sign in with Google
+        </button>
+        {error && <p className="error">{error}</p>}
+      </section>
       {import.meta.env.DEV && (
-        <form className="stack" onSubmit={devSignIn}>
-          <p className="muted">Local dev sign-in</p>
-          <input name="email" type="email" placeholder="Email" required />
-          <input name="password" type="password" placeholder="Password" required />
-          <button disabled={busy} type="submit">
-            Sign in (dev)
+        <form className="popup-section dev-signin" onSubmit={devSignIn}>
+          <span className="field-label">Local development sign-in</span>
+          <input className="input" name="email" type="email" placeholder="Email" required />
+          <input className="input" name="password" type="password" placeholder="Password" required />
+          <button className="button button-secondary" disabled={busy} type="submit">
+            Sign in
           </button>
         </form>
       )}
-      {error && <p className="error">{error}</p>}
     </main>
   );
+}
+
+function pageKind(page: PageInfo): string {
+  if (page.selection) return 'Your selection';
+  if (isYouTubeWatchUrl(page.url)) return 'Video transcript';
+  return 'Page text';
 }
 
 function SignedIn({ email }: { email: string }) {
@@ -80,6 +105,7 @@ function SignedIn({ email }: { email: string }) {
   const [goalId, setGoalId] = useState<string>('');
   const [creating, setCreating] = useState(false);
   const [page, setPage] = useState<PageInfo | null>(null);
+  const [pageError, setPageError] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,22 +115,26 @@ function SignedIn({ email }: { email: string }) {
         setGoalId(list.find((g) => g.id === last)?.id ?? list[0]?.id ?? '');
         if (list.length === 0) setCreating(true);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load goals'));
-    readActivePage().then(setPage).catch(() => setPage(null));
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load your goals.'));
+    readActivePage()
+      .then((p) => (p && /^https?:/.test(p.url) ? setPage(p) : setPageError(true)))
+      .catch(() => setPageError(true));
   }, []);
+
+  const goal = goals?.find((g) => g.id === goalId);
 
   function chooseGoal(id: string) {
     setGoalId(id);
     void setLastGoalId(id);
   }
 
-  function onCreated(goal: Goal) {
-    setGoals((prev) => [goal, ...(prev ?? [])]);
-    chooseGoal(goal.id);
+  function onCreated(created: Goal) {
+    setGoals((prev) => [created, ...(prev ?? [])]);
+    chooseGoal(created.id);
     setCreating(false);
   }
 
-  async function openSidePanel() {
+  async function openGoalPanel() {
     const win = await browser.windows.getCurrent();
     if (win.id !== undefined) await browser.sidePanel.open({ windowId: win.id });
     window.close();
@@ -112,42 +142,129 @@ function SignedIn({ email }: { email: string }) {
 
   return (
     <main className="popup">
-      <header className="row">
-        <h1>GoalGist</h1>
-        <button className="link" onClick={() => signOut()} title={email}>
+      <header className="topbar">
+        <Brand />
+        <button className="text-button text-button-quiet" onClick={() => signOut()} title={`Signed in as ${email}`}>
           Sign out
         </button>
       </header>
 
       {error && <p className="error">{error}</p>}
-      {goals === null && !error && <p className="muted">Loading goals…</p>}
-
-      {goals !== null && !creating && (
-        <section className="stack">
-          <label className="stack">
-            <span className="muted">Goal</span>
-            <select value={goalId} onChange={(e) => chooseGoal(e.target.value)}>
-              {goals.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="link" onClick={() => setCreating(true)}>
-            + New goal
-          </button>
-          {page && <p className="title">{page.title || page.url}</p>}
-          {page?.selection && <p className="muted">Saves your selection only.</p>}
-          <SaveButton goalId={goalId} />
-          <button onClick={openSidePanel}>Open chat panel</button>
-        </section>
-      )}
 
       {creating && (
         <NewGoalForm onCreated={onCreated} onCancel={goals?.length ? () => setCreating(false) : undefined} />
       )}
+
+      {goals !== null && !creating && (
+        <>
+          <section className="popup-section">
+            <div>
+              <label className="field-label" htmlFor="goal">
+                Saving to
+              </label>
+              <select
+                id="goal"
+                className="select select-goal"
+                value={goalId}
+                onChange={(e) => chooseGoal(e.target.value)}
+              >
+                {goals.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {goal && (
+              <p className="finish-line">
+                <span className="finish-line-label">Finish line</span>
+                {goal.finish_line}
+              </p>
+            )}
+            <button className="text-button" onClick={() => setCreating(true)}>
+              New goal
+            </button>
+          </section>
+
+          <section className="popup-section">
+            {page && (
+              <>
+                <div className="page-meta">
+                  <span className="field-label">This page</span>
+                  <span className="page-kind">{pageKind(page)}</span>
+                </div>
+                <p className="page-title">{page.title || page.url}</p>
+              </>
+            )}
+            {pageError && <p className="hint">Open a web page or YouTube video to save it here.</p>}
+            {goal && <SaveForm goal={goal} disabled={!page} />}
+            <button className="button button-secondary" onClick={openGoalPanel}>
+              Open goal panel
+            </button>
+          </section>
+        </>
+      )}
     </main>
+  );
+}
+
+type SaveState =
+  | { kind: 'idle' }
+  | { kind: 'saving' }
+  | { kind: 'saved'; detail: string }
+  | { kind: 'error'; message: string };
+
+function SaveForm({ goal, disabled }: { goal: Goal; disabled: boolean }) {
+  const [note, setNote] = useState('');
+  const [state, setState] = useState<SaveState>({ kind: 'idle' });
+
+  // A different goal means a fresh save.
+  useEffect(() => setState({ kind: 'idle' }), [goal.id]);
+
+  async function save() {
+    setState({ kind: 'saving' });
+    try {
+      const capture = await captureActiveTab();
+      await api.saveSource({ ...capture, goalId: goal.id, note: note.trim() || undefined });
+      const detail =
+        capture.type === 'youtube'
+          ? `${capture.segments?.length ?? 0} transcript lines saved.`
+          : capture.type === 'selection'
+            ? 'Your selection is saved.'
+            : 'The page text is saved.';
+      setState({ kind: 'saved', detail });
+    } catch (e) {
+      setState({ kind: 'error', message: e instanceof Error ? e.message : 'Could not save this page.' });
+    }
+  }
+
+  if (state.kind === 'saved') {
+    return (
+      <div className="saved" role="status">
+        <p className="saved-title">
+          <span className="highlight highlight-swipe">Saved to {goal.name}</span>
+        </p>
+        <p className="hint">{state.detail} Getting the gist now; it appears in the goal panel.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <textarea
+        className="textarea"
+        aria-label="Note"
+        placeholder="Why does this matter for your goal? (optional)"
+        rows={2}
+        maxLength={2000}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <button className="button button-primary" disabled={disabled || state.kind === 'saving'} onClick={save}>
+        {state.kind === 'saving' ? 'Saving…' : `Save to ${goal.name}`}
+      </button>
+      {state.kind === 'error' && <p className="error">{state.message}</p>}
+    </>
   );
 }
 
@@ -165,7 +282,7 @@ function NewGoalForm({ onCreated, onCancel }: { onCreated: (goal: Goal) => void;
       finishLine: String(form.get('finishLine') ?? '').trim(),
     });
     if (!parsed.success) {
-      setError('Please fill in every field (hours per week: 1–80).');
+      setError('Fill in every field. Hours per week must be between 1 and 80.');
       return;
     }
     setBusy(true);
@@ -173,86 +290,70 @@ function NewGoalForm({ onCreated, onCancel }: { onCreated: (goal: Goal) => void;
     try {
       onCreated(await api.createGoal(parsed.data));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create the goal');
+      setError(e instanceof Error ? e.message : 'Could not create the goal.');
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
-      <h2>New goal</h2>
-      <input name="name" placeholder="Learn and build a web app" required maxLength={120} />
-      <label className="stack">
-        <span className="muted">Your level</span>
-        <select name="level" defaultValue="beginner">
-          {GoalLevel.options.map((level) => (
-            <option key={level} value={level}>
-              {LEVEL_LABELS[level]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="stack">
-        <span className="muted">Hours per week</span>
-        <input name="hoursPerWeek" type="number" min={1} max={80} defaultValue={5} required />
-      </label>
-      <label className="stack">
-        <span className="muted">Finish line</span>
-        <input name="finishLine" placeholder="Deploy a working app with login" required maxLength={500} />
-      </label>
-      {error && <p className="error">{error}</p>}
-      <div className="row">
-        <button disabled={busy} type="submit">
-          Create goal
-        </button>
-        {onCancel && (
-          <button className="link" type="button" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
+    <form className="popup-section new-goal" onSubmit={submit}>
+      <h2 className="new-goal-title">New goal</h2>
+      <div>
+        <label className="field-label" htmlFor="goal-name">
+          What are you working toward?
+        </label>
+        <input
+          id="goal-name"
+          className="input"
+          name="name"
+          placeholder="Learn and build a web app"
+          required
+          maxLength={120}
+        />
       </div>
-    </form>
-  );
-}
-
-type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; label: string } | { kind: 'error'; message: string };
-
-function SaveButton({ goalId }: { goalId: string }) {
-  const [note, setNote] = useState('');
-  const [state, setState] = useState<SaveState>({ kind: 'idle' });
-
-  async function save() {
-    setState({ kind: 'saving' });
-    try {
-      const capture = await captureActiveTab();
-      await api.saveSource({ ...capture, goalId, note: note.trim() || undefined });
-      const label =
-        capture.type === 'youtube'
-          ? `Saved video transcript (${capture.segments?.length ?? 0} lines)`
-          : capture.type === 'selection'
-            ? 'Saved selection'
-            : 'Saved page';
-      setState({ kind: 'saved', label });
-    } catch (e) {
-      setState({ kind: 'error', message: e instanceof Error ? e.message : 'Could not save' });
-    }
-  }
-
-  return (
-    <div className="stack">
-      <textarea
-        placeholder="Add a note (optional)"
-        rows={2}
-        maxLength={2000}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <button disabled={!goalId || state.kind === 'saving' || state.kind === 'saved'} onClick={save}>
-        {state.kind === 'saving' ? 'Saving…' : state.kind === 'saved' ? 'Saved ✓' : 'Save to goal'}
+      <div>
+        <label className="field-label" htmlFor="goal-finish">
+          Finish line
+        </label>
+        <input
+          id="goal-finish"
+          className="input"
+          name="finishLine"
+          placeholder="Deploy a working app with login"
+          required
+          maxLength={500}
+        />
+      </div>
+      <div className="field-row">
+        <div>
+          <label className="field-label" htmlFor="goal-level">
+            Your level
+          </label>
+          <select id="goal-level" className="select" name="level" defaultValue="beginner">
+            {GoalLevel.options.map((level) => (
+              <option key={level} value={level}>
+                {LEVEL_LABELS[level]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="field-label" htmlFor="goal-hours">
+            Hours a week
+          </label>
+          <input id="goal-hours" className="input" name="hoursPerWeek" type="number" min={1} max={80} defaultValue={5} required />
+        </div>
+      </div>
+      {error && <p className="error">{error}</p>}
+      <button className="button button-primary" disabled={busy} type="submit">
+        {busy ? 'Creating…' : 'Create goal'}
       </button>
-      {state.kind === 'saved' && <p className="muted">{state.label}. Processing in the background.</p>}
-      {state.kind === 'error' && <p className="error">{state.message}</p>}
-    </div>
+      {onCancel && (
+        <button className="text-button text-button-quiet" type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
+    </form>
   );
 }
