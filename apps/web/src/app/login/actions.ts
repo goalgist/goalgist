@@ -31,7 +31,18 @@ export async function sendEmailLink(_prev: LoginState, form: FormData): Promise<
     email,
     options: { emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}` },
   });
-  if (error) return { kind: "error", message: "The sign-in link couldn't be sent. Try again in a minute.", email };
+  if (error) {
+    // The reason goes to the server log (Vercel → Logs), never the email address.
+    console.error("[login] sign-in email failed:", error.code ?? error.status, error.message);
+    const rateLimited = error.status === 429 || error.code === "over_email_send_rate_limit";
+    return {
+      kind: "error",
+      message: rateLimited
+        ? "Too many sign-in emails were sent just now. Wait a few minutes, or use the last link you received."
+        : "The sign-in link couldn't be sent. Try again in a minute.",
+      email,
+    };
+  }
   return { kind: "sent", email };
 }
 
