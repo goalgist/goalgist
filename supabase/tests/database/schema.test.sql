@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(26);
+select plan(30);
 
 -- 1. All 8 tables exist.
 select has_table('public', t, 'table ' || t || ' exists')
@@ -116,6 +116,31 @@ select is(
   'match_chunks returns the video timestamp for citations'
 );
 
+-- Next steps: the owner can tick off or rate a step, but not rewrite it. Usage is server-only.
+reset role;
+insert into public.next_steps (id, goal_id, user_id, text, source_ids)
+values ('dddddddd-0000-4000-8000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001',
+        '11111111-1111-1111-1111-111111111111', 'Build a tiny network', '{bbbbbbbb-0000-0000-0000-000000000001}');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
+
+select lives_ok(
+  $$update public.next_steps set status = 'done', feedback = 'up' where id = 'dddddddd-0000-4000-8000-000000000001'$$,
+  'a user can tick off and rate their next step'
+);
+select throws_ok(
+  $$update public.next_steps set text = 'Something else' where id = 'dddddddd-0000-4000-8000-000000000001'$$,
+  '42501',
+  null,
+  'a user cannot rewrite a next step''s text'
+);
+select throws_ok(
+  $$select public.add_usage('11111111-1111-1111-1111-111111111111', 0, 0, 0, -100)$$,
+  '42501',
+  null,
+  'users cannot change their own usage counters'
+);
+
 -- Even the owner has no update policy on sources: this changes nothing (checked in section 8).
 update public.sources set status = 'ready' where id = 'bbbbbbbb-0000-0000-0000-000000000001';
 
@@ -147,9 +172,16 @@ select is(
   'queued',
   'users cannot change a source''s processing status (server only)'
 );
+select is(
+  (select (public.add_usage('11111111-1111-1111-1111-111111111111', 1, 0, 0, 0.0123)).good_model_msgs
+   + (public.add_usage('11111111-1111-1111-1111-111111111111', 1, 0, 0, 0.0123)).good_model_msgs),
+  3,
+  'add_usage adds to today''s counters'
+);
 delete from public.goals where id = 'aaaaaaaa-0000-0000-0000-000000000001';
 select is(
-  (select count(*)::int from public.sources) + (select count(*)::int from public.chunks),
+  (select count(*)::int from public.sources where goal_id = 'aaaaaaaa-0000-0000-0000-000000000001')
+  + (select count(*)::int from public.chunks where goal_id = 'aaaaaaaa-0000-0000-0000-000000000001'),
   0,
   'deleting a goal also deletes its sources and chunks'
 );

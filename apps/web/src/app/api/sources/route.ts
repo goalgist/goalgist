@@ -3,6 +3,7 @@ import { SaveSourceInput } from "@goalgist/shared";
 import { authenticate } from "@/lib/api/auth";
 import { json, preflight } from "@/lib/api/cors";
 import { processSource } from "@/lib/processing/process-source";
+import { getUsageToday, LIMITS, recordUsage } from "@/lib/usage";
 
 // Processing runs after the response; give it the platform maximum (300 s on Vercel).
 export const maxDuration = 300;
@@ -26,6 +27,15 @@ export async function POST(request: Request) {
   const { data: goal } = await auth.supabase.from("goals").select("id").eq("id", input.goalId).maybeSingle();
   if (!goal) return json(request, { error: "goal_not_found" }, 404);
 
+  const usage = await getUsageToday(auth.supabase, auth.user.id);
+  if (usage.saves >= LIMITS[usage.tier].saves) {
+    return json(
+      request,
+      { error: "daily_save_limit", message: `You've saved ${usage.saves} things today, the daily limit. Saving opens again tomorrow.` },
+      429,
+    );
+  }
+
   const { data: source, error } = await auth.supabase
     .from("sources")
     .insert({
@@ -41,6 +51,7 @@ export async function POST(request: Request) {
     .single();
   if (error || !source) return json(request, { error: "could_not_save" }, 500);
 
+  await recordUsage(auth.user.id, { saves: 1 });
   after(() => processSource(source.id));
 
   return json(request, { source }, 201);

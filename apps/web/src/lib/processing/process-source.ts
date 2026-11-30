@@ -1,6 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { chunkText, chunkTranscript } from "./chunk";
 import { embedTexts } from "./embed";
+import { refreshBrief } from "@/lib/coaching/brief";
+import { topUpNextSteps } from "@/lib/coaching/next-steps";
+import { recordUsage } from "@/lib/usage";
 import { extractKeyPoints } from "./key-points";
 
 /**
@@ -45,14 +48,18 @@ export async function processSource(sourceId: string): Promise<void> {
     // Key points are helpful but not required: a failure here still leaves the source searchable.
     const goal = Array.isArray(source.goals) ? source.goals[0] : source.goals;
     let keyPoints: unknown[] = [];
+    let spend = 0;
     try {
-      keyPoints =
-        (goal &&
-          (await extractKeyPoints(
-            { name: goal.name, finishLine: goal.finish_line, level: goal.level },
-            { title: source.title, type: source.type, text: source.raw_text },
-          ))) ??
-        [];
+      const extracted =
+        goal &&
+        (await extractKeyPoints(
+          { name: goal.name, finishLine: goal.finish_line, level: goal.level },
+          { title: source.title, type: source.type, text: source.raw_text },
+        ));
+      if (extracted) {
+        keyPoints = extracted.points;
+        spend += extracted.costUsd;
+      }
     } catch (error) {
       console.error("processSource: key points failed", sourceId, error);
     }
@@ -61,6 +68,15 @@ export async function processSource(sourceId: string): Promise<void> {
       .from("sources")
       .update({ status: "ready", key_points: keyPoints, processed_at: new Date().toISOString() })
       .eq("id", sourceId);
+
+    // Coaching builds on every ready source, so it runs after this one is marked ready.
+    try {
+      spend += await refreshBrief(db, source.goal_id);
+      spend += await topUpNextSteps(db, source.goal_id);
+    } catch (error) {
+      console.error("processSource: coaching failed", sourceId, error);
+    }
+    if (spend > 0) await recordUsage(source.user_id, { spendUsd: spend });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Processing failed";
     console.error("processSource failed", sourceId, error);

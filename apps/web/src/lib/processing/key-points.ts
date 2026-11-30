@@ -2,11 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 
-/**
- * The plan uses a cheap, small model for processing saves. Override with CLAUDE_PROCESSING_MODEL.
- * Haiku 5.5 costs $0.10 / $0.50 per million tokens for prompts up to 100K tokens.
- */
-const MODEL = process.env.CLAUDE_PROCESSING_MODEL ?? "claude-haiku-5-5";
+import { costUsd, MODELS } from "@/lib/ai/models";
 
 /** Keeps prompts under ~100K tokens, where Haiku 5.5's price steps up. */
 const MAX_SOURCE_CHARS = 300_000;
@@ -36,7 +32,7 @@ type GoalContext = { name: string; finishLine: string; level: string };
 export async function extractKeyPoints(
   goal: GoalContext,
   source: { title: string; type: string; text: string },
-): Promise<KeyPoints["points"] | null> {
+): Promise<{ points: KeyPoints["points"]; costUsd: number } | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
 
   const truncated = source.text.length > MAX_SOURCE_CHARS;
@@ -44,7 +40,7 @@ export async function extractKeyPoints(
 
   const client = new Anthropic();
   const response = await client.messages.parse({
-    model: MODEL,
+    model: MODELS.processing,
     max_tokens: 4000,
     output_config: { effort: "low", format: zodOutputFormat(KeyPoints) },
     system:
@@ -63,6 +59,7 @@ export async function extractKeyPoints(
     ],
   });
 
-  if (response.stop_reason === "refusal") return null;
-  return response.parsed_output?.points ?? null;
+  const cost = costUsd(response.model, response.usage);
+  if (response.stop_reason === "refusal" || !response.parsed_output) return { points: [], costUsd: cost };
+  return { points: response.parsed_output.points, costUsd: cost };
 }
