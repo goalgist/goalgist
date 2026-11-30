@@ -48,7 +48,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0d1222;
     --bg-subtle: #111830;
@@ -75,6 +75,33 @@
     --mark-text: #fde68a;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1222;
+  --bg-subtle: #111830;
+  --surface: #141c34;
+  --border: #232d4a;
+  --border-strong: #33406a;
+  --text: #e8ebf4;
+  --text-2: #a9b2c9;
+  --text-3: #6f7a98;
+
+  --accent: #6b86ff;
+  --accent-hover: #869bff;
+  --accent-soft: #1c2650;
+  --accent-text: #0d1222;
+
+  --success: #4ade80;
+  --success-soft: #14321f;
+  --info: #93b4ff;
+  --info-soft: #1a2a55;
+  --danger: #fca5a5;
+  --danger-soft: #3a1820;
+  --neutral-soft: #1b2340;
+  --mark: rgba(250, 204, 21, 0.14);
+  --mark-text: #fde68a;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 *,
@@ -149,6 +176,50 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Theme switch: light, dark or follow the system (same as the website). */
+.theme-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+}
+.theme-option {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.theme-option svg {
+  width: 14px;
+  height: 14px;
+}
+.theme-option:hover {
+  color: var(--text);
+}
+.theme-option[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.theme-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* ---------- Controls ---------- */
@@ -317,10 +388,14 @@ textarea {
   -webkit-box-decoration-break: clone;
 }
 @media (prefers-color-scheme: dark) {
-  .highlight {
+  :root:not([data-theme="light"]) .highlight {
     background: var(--mark);
     padding: 0 2px;
   }
+}
+:root[data-theme="dark"] .highlight {
+  background: var(--mark);
+  padding: 0 2px;
 }
 
 /* The one motion: a short confirmation when a save lands. */

@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { api, getLastGoalId, setLastGoalId, type Goal, type Overview, type Source } from '@/lib/api';
 import { ensureDevSession } from '@/lib/auth';
 import { Brand } from '@/components/Brand';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { supabase } from '@/lib/supabase';
 import { AskTab } from './AskTab';
 import { CoachTab } from './CoachTab';
@@ -134,20 +135,23 @@ function GoalView() {
     <main className={`panel ${tab === 'ask' ? 'panel-ask' : ''}`}>
       <header className="topbar">
         <Brand />
-        {goals.length > 1 && (
-          <select
-            className="select goal-switch"
-            aria-label="Switch goal"
-            value={goalId}
-            onChange={(e) => chooseGoal(e.target.value)}
-          >
-            {goals.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        )}
+        <div className="topbar-actions">
+          {goals.length > 1 && (
+            <select
+              className="select goal-switch"
+              aria-label="Switch goal"
+              value={goalId}
+              onChange={(e) => chooseGoal(e.target.value)}
+            >
+              {goals.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <ThemeToggle />
+        </div>
       </header>
 
       {error && <p className="error">{error}</p>}

@@ -23,7 +23,8 @@ body {
 
 .goal-switch {
   width: auto;
-  max-width: 55%;
+  min-width: 0;
+  max-width: 170px;
   font-size: var(--text-sm);
   padding: 5px 28px 5px 9px;
   background-position:

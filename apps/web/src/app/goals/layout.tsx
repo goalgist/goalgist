@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Brand } from "@/components/site-header";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { requireUser } from "@/lib/supabase/user";
 import { SidebarNav, type SidebarGoal } from "./sidebar-nav";
 
@@ -12,6 +13,7 @@ export default function GoalsLayout({ children }: LayoutProps<"/goals">) {
       <aside className="sidebar">
         <div className="sidebar-top">
           <Brand href="/goals" />
+          <ThemeToggle />
         </div>
         <Suspense fallback={<p className="side-empty">Loading goals…</p>}>
           <SidebarGoals />

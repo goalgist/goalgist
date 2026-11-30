@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "./theme-toggle";
 
 /** The mark: a target with a check, for a goal you finish. */
 export function Brand({ href = "/" }: { href?: string }) {
@@ -27,6 +28,7 @@ export function SiteHeader() {
           <Link href="/#faq">FAQ</Link>
         </nav>
         <div className="site-actions">
+          <ThemeToggle />
           <Link href="/login" className="btn btn-ghost">
             Sign in
           </Link>

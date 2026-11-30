@@ -43,7 +43,11 @@
 }
 .site-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+.site-actions .theme-toggle {
+  margin-right: 4px;
 }
 @media (max-width: 820px) {
   .site-nav {
@@ -54,6 +58,9 @@
   }
 }
 @media (max-width: 420px) {
+  .site-header-inner {
+    gap: 12px;
+  }
   .site-actions .btn-ghost {
     display: none;
   }
@@ -615,6 +622,10 @@
   background: var(--bg-subtle);
 }
 .sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 4px 8px 22px;
 }
 .side-nav {
