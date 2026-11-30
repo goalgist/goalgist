@@ -50,7 +50,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0d1222;
     --bg-subtle: #111830;
@@ -79,6 +79,35 @@
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1222;
+  --bg-subtle: #111830;
+  --surface: #141c34;
+  --border: #232d4a;
+  --border-strong: #33406a;
+  --text: #e8ebf4;
+  --text-2: #a9b2c9;
+  --text-3: #6f7a98;
+
+  --accent: #6b86ff;
+  --accent-hover: #869bff;
+  --accent-soft: #1c2650;
+  --accent-text: #0d1222;
+
+  --success: #4ade80;
+  --success-soft: #14321f;
+  --info: #93b4ff;
+  --info-soft: #1a2a55;
+  --danger: #fca5a5;
+  --danger-soft: #3a1820;
+  --neutral-soft: #1b2340;
+  --mark: rgba(254, 243, 167, 0.22);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
 }
 
 *,
@@ -353,11 +382,16 @@ textarea {
 }
 @media (prefers-color-scheme: dark) {
   /* On dark surfaces the mark becomes a faint warm wash with light yellow text, not a grey box. */
-  .mark {
+  :root:not([data-theme="light"]) .mark {
     background: rgba(250, 204, 21, 0.14);
     color: #fde68a;
     padding: 0 2px;
   }
+}
+:root[data-theme="dark"] .mark {
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde68a;
+  padding: 0 2px;
 }
 
 .empty-state {
@@ -379,4 +413,42 @@ textarea {
   min-height: 60vh;
   color: var(--text-3);
   font-size: var(--t-sm);
+}
+
+/* ---------- Theme switch: light, dark or follow the system ---------- */
+
+.theme-toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+}
+.theme-option {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.theme-option svg {
+  width: 15px;
+  height: 15px;
+}
+.theme-option:hover {
+  color: var(--text);
+}
+.theme-option[aria-checked="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.theme-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }

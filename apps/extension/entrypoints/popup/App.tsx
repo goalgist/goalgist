@@ -6,6 +6,7 @@ import { ensureDevSession, signInWithGoogle, signInWithPasswordForDev, signOut }
 import { captureActiveTab } from '@/lib/capture';
 import { readActivePage, type PageInfo } from '@/lib/page';
 import { Brand } from '@/components/Brand';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { supabase } from '@/lib/supabase';
 import { isYouTubeWatchUrl } from '@/lib/youtube';
 
@@ -137,9 +138,12 @@ function SignedIn({ email }: { email: string }) {
     <main className="popup">
       <header className="topbar">
         <Brand />
-        <button className="text-button text-button-quiet" onClick={() => signOut()} title={`Signed in as ${email}`}>
-          Sign out
-        </button>
+        <div className="topbar-actions">
+          <ThemeToggle />
+          <button className="text-button text-button-quiet" onClick={() => signOut()} title={`Signed in as ${email}`}>
+            Sign out
+          </button>
+        </div>
       </header>
 
       {error && <p className="error">{error}</p>}
