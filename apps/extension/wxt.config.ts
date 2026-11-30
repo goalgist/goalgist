@@ -11,6 +11,10 @@ const EXTENSION_KEY =
 // See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
+  // WXT's dev server defaults to port 3000, which the web app (apps/web) uses.
+  dev: {
+    server: { port: 3100, origin: 'http://localhost:3100' },
+  },
   manifest: {
     name: 'GoalGist',
     description: 'Save pages and videos to a goal, chat with them, and get your next step.',
