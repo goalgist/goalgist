@@ -7,11 +7,23 @@ import { recordUsage } from "@/lib/usage";
 import { extractKeyPoints } from "./key-points";
 
 /**
+ * Saves are processed one at a time per server instance, so several large saves don't compete for
+ * the embeddings provider's per-minute quota (Gemini's free tier is small). Each waits for the previous one.
+ */
+let queue: Promise<void> = Promise.resolve();
+
+export function processSource(sourceId: string): Promise<void> {
+  const run = queue.then(() => processSourceNow(sourceId));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+/**
  * Turns a saved source into searchable chunks: split, embed, store, then extract goal-relevant key points.
  * Status moves queued -> processing -> ready (or failed, with the reason in sources.error).
  * Runs after the save response is sent; safe to re-run, since it replaces the source's chunks.
  */
-export async function processSource(sourceId: string): Promise<void> {
+async function processSourceNow(sourceId: string): Promise<void> {
   const db = createAdminClient();
 
   const { data: source, error: loadError } = await db
