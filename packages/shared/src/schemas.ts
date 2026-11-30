@@ -22,14 +22,29 @@ export const CreateGoalInput = z.object({
 });
 export type CreateGoalInput = z.infer<typeof CreateGoalInput>;
 
-export const SaveSourceInput = z.object({
-  goalId: z.string().uuid(),
-  type: SourceType,
-  url: z.string().url(),
-  title: z.string().max(500),
+/** One line of a video transcript; start is seconds from the beginning. */
+export const TranscriptSegment = z.object({
+  start: z.number().int().min(0),
   text: z.string().min(1),
-  note: z.string().max(2000).optional(),
 });
+export type TranscriptSegment = z.infer<typeof TranscriptSegment>;
+
+export const SaveSourceInput = z
+  .object({
+    goalId: z.string().uuid(),
+    type: SourceType,
+    url: z.string().url(),
+    title: z.string().max(500),
+    /** Clean page text, the selection, or (for YouTube) the joined transcript. */
+    text: z.string().min(1).max(2_000_000),
+    note: z.string().max(2000).optional(),
+    /** YouTube only: the transcript with timestamps. */
+    segments: z.array(TranscriptSegment).max(20_000).optional(),
+  })
+  .refine((v) => v.type !== "youtube" || (v.segments?.length ?? 0) > 0, {
+    message: "YouTube saves need transcript segments",
+    path: ["segments"],
+  });
 export type SaveSourceInput = z.infer<typeof SaveSourceInput>;
 
 /** Every coaching item cites at least one saved source (the plan's cite-or-drop rule). */

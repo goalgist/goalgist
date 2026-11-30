@@ -51,6 +51,7 @@ h2 {
   gap: 8px;
 }
 input,
+textarea,
 select {
   padding: 6px 8px;
   border-radius: 6px;
@@ -67,4 +68,54 @@ button.link {
   color: #d33;
   font-size: 13px;
   margin: 0;
+}
+.panel {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sources,
+.points {
+  margin: 0;
+  padding: 0;
+}
+.sources {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.source {
+  border: 1px solid #8884;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.source .row {
+  align-items: flex-start;
+}
+.source a.title {
+  color: inherit;
+  text-decoration: none;
+}
+.points {
+  padding-left: 18px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.status {
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.status-ready {
+  color: #2a8;
+}
+.status-failed {
+  color: #d33;
 }

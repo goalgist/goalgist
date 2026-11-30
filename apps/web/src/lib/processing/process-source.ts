@@ -1,0 +1,69 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import { chunkText, chunkTranscript } from "./chunk";
+import { embedTexts } from "./embed";
+import { extractKeyPoints } from "./key-points";
+
+/**
+ * Turns a saved source into searchable chunks: split, embed, store, then extract goal-relevant key points.
+ * Status moves queued -> processing -> ready (or failed, with the reason in sources.error).
+ * Runs after the save response is sent; safe to re-run, since it replaces the source's chunks.
+ */
+export async function processSource(sourceId: string): Promise<void> {
+  const db = createAdminClient();
+
+  const { data: source, error: loadError } = await db
+    .from("sources")
+    .select("id, goal_id, user_id, type, title, raw_text, goals(name, finish_line, level)")
+    .eq("id", sourceId)
+    .single();
+  if (loadError || !source) {
+    console.error("processSource: source not found", sourceId, loadError);
+    return;
+  }
+
+  await db.from("sources").update({ status: "processing", error: null }).eq("id", sourceId);
+
+  try {
+    const chunks = source.type === "youtube" ? chunkTranscript(source.raw_text) : chunkText(source.raw_text);
+    if (chunks.length === 0) throw new Error("No text to process");
+
+    const vectors = await embedTexts(chunks.map((c) => c.text));
+
+    await db.from("chunks").delete().eq("source_id", sourceId);
+    const { error: insertError } = await db.from("chunks").insert(
+      chunks.map((c, i) => ({
+        source_id: sourceId,
+        goal_id: source.goal_id,
+        user_id: source.user_id,
+        text: c.text,
+        timestamp_sec: c.timestampSec,
+        embedding: JSON.stringify(vectors[i]),
+      })),
+    );
+    if (insertError) throw new Error(`Could not store chunks: ${insertError.message}`);
+
+    // Key points are helpful but not required: a failure here still leaves the source searchable.
+    const goal = Array.isArray(source.goals) ? source.goals[0] : source.goals;
+    let keyPoints: unknown[] = [];
+    try {
+      keyPoints =
+        (goal &&
+          (await extractKeyPoints(
+            { name: goal.name, finishLine: goal.finish_line, level: goal.level },
+            { title: source.title, type: source.type, text: source.raw_text },
+          ))) ??
+        [];
+    } catch (error) {
+      console.error("processSource: key points failed", sourceId, error);
+    }
+
+    await db
+      .from("sources")
+      .update({ status: "ready", key_points: keyPoints, processed_at: new Date().toISOString() })
+      .eq("id", sourceId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Processing failed";
+    console.error("processSource failed", sourceId, error);
+    await db.from("sources").update({ status: "failed", error: message.slice(0, 500) }).eq("id", sourceId);
+  }
+}

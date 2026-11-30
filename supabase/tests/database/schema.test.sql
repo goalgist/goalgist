@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(24);
+select plan(26);
 
 -- 1. All 8 tables exist.
 select has_table('public', t, 'table ' || t || ' exists')
@@ -116,6 +116,9 @@ select is(
   'match_chunks returns the video timestamp for citations'
 );
 
+-- Even the owner has no update policy on sources: this changes nothing (checked in section 8).
+update public.sources set status = 'ready' where id = 'bbbbbbbb-0000-0000-0000-000000000001';
+
 -- 7. Bob cannot see any of Alice's data.
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
 
@@ -129,8 +132,21 @@ select is(
   'another user gets no passages from match_chunks'
 );
 
+select throws_ok(
+  $$insert into public.sources (goal_id, user_id, type, url, title, raw_text)
+    values ('aaaaaaaa-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222',
+            'page', 'https://example.test', 'Sneaky', 'text')$$,
+  '42501',
+  null,
+  'a user cannot save a source to someone else''s goal'
+);
 -- 8. Deleting a goal removes everything under it.
 reset role;
+select is(
+  (select status from public.sources where id = 'bbbbbbbb-0000-0000-0000-000000000001'),
+  'queued',
+  'users cannot change a source''s processing status (server only)'
+);
 delete from public.goals where id = 'aaaaaaaa-0000-0000-0000-000000000001';
 select is(
   (select count(*)::int from public.sources) + (select count(*)::int from public.chunks),

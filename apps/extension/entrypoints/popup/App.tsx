@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { CreateGoalInput, GoalLevel } from '@goalgist/shared';
 import { api, getLastGoalId, setLastGoalId, type Goal } from '@/lib/api';
 import { signInWithGoogle, signInWithPasswordForDev, signOut } from '@/lib/auth';
+import { captureActiveTab } from '@/lib/capture';
 import { readActivePage, type PageInfo } from '@/lib/page';
 import { supabase } from '@/lib/supabase';
 
@@ -133,8 +134,8 @@ function SignedIn({ email }: { email: string }) {
             + New goal
           </button>
           {page && <p className="title">{page.title || page.url}</p>}
-          {/* Phase 2: send the page or selection to POST /api/sources. */}
-          <button disabled>Save to goal (Phase 2)</button>
+          {page?.selection && <p className="muted">Saves your selection only.</p>}
+          <SaveButton goalId={goalId} />
           <button onClick={openSidePanel}>Open chat panel</button>
         </section>
       )}
@@ -208,5 +209,46 @@ function NewGoalForm({ onCreated, onCancel }: { onCreated: (goal: Goal) => void;
         )}
       </div>
     </form>
+  );
+}
+
+type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; label: string } | { kind: 'error'; message: string };
+
+function SaveButton({ goalId }: { goalId: string }) {
+  const [note, setNote] = useState('');
+  const [state, setState] = useState<SaveState>({ kind: 'idle' });
+
+  async function save() {
+    setState({ kind: 'saving' });
+    try {
+      const capture = await captureActiveTab();
+      await api.saveSource({ ...capture, goalId, note: note.trim() || undefined });
+      const label =
+        capture.type === 'youtube'
+          ? `Saved video transcript (${capture.segments?.length ?? 0} lines)`
+          : capture.type === 'selection'
+            ? 'Saved selection'
+            : 'Saved page';
+      setState({ kind: 'saved', label });
+    } catch (e) {
+      setState({ kind: 'error', message: e instanceof Error ? e.message : 'Could not save' });
+    }
+  }
+
+  return (
+    <div className="stack">
+      <textarea
+        placeholder="Add a note (optional)"
+        rows={2}
+        maxLength={2000}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <button disabled={!goalId || state.kind === 'saving' || state.kind === 'saved'} onClick={save}>
+        {state.kind === 'saving' ? 'Saving…' : state.kind === 'saved' ? 'Saved ✓' : 'Save to goal'}
+      </button>
+      {state.kind === 'saved' && <p className="muted">{state.label}. Processing in the background.</p>}
+      {state.kind === 'error' && <p className="error">{state.message}</p>}
+    </div>
   );
 }
