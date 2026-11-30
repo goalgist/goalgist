@@ -1,7 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { DEV_AUTO_SIGN_IN_OFF } from "@/lib/dev-auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState =
@@ -52,5 +53,6 @@ export async function signInForDev(_prev: LoginState, form: FormData): Promise<L
   const email = String(form.get("email") ?? "");
   const { error } = await supabase.auth.signInWithPassword({ email, password: String(form.get("password") ?? "") });
   if (error) return { kind: "error", message: "That email and password didn't match.", email };
+  (await cookies()).delete(DEV_AUTO_SIGN_IN_OFF);
   redirect(safeNext(form.get("next")));
 }

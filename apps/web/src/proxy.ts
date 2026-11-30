@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { DEV_AUTO_SIGN_IN_OFF } from "@/lib/dev-auth";
 
 /**
  * Keeps the web session fresh: Supabase access tokens expire, and this refreshes them into cookies
@@ -24,8 +25,28 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  await supabase.auth.getUser();
+  const { data } = await supabase.auth.getUser();
+
+  // Local development only: sign in as the seeded dev user when nobody is signed in,
+  // unless they signed out on purpose (that sets DEV_AUTO_SIGN_IN_OFF until the next manual sign-in).
+  if (!data.user && shouldAutoSignIn(request)) {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: process.env.DEV_AUTO_SIGN_IN_EMAIL!,
+      password: process.env.DEV_AUTO_SIGN_IN_PASSWORD!,
+    });
+    if (error) console.warn("[goalgist] dev auto sign-in failed:", error.message);
+  }
   return response;
+}
+
+function shouldAutoSignIn(request: NextRequest): boolean {
+  return (
+    process.env.NODE_ENV === "development" &&
+    !!process.env.DEV_AUTO_SIGN_IN_EMAIL &&
+    !!process.env.DEV_AUTO_SIGN_IN_PASSWORD &&
+    !request.cookies.has(DEV_AUTO_SIGN_IN_OFF) &&
+    !request.nextUrl.pathname.startsWith("/auth/")
+  );
 }
 
 export const config = {
