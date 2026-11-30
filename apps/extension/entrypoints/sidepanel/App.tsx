@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { api, getLastGoalId, setLastGoalId, type Goal, type Source } from '@/lib/api';
+import { ensureDevSession } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
 const STATUS_LABEL: Record<Source['status'], string> = {
@@ -19,7 +20,11 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    // In `pnpm dev:ext` builds this signs in as the local dev user first; elsewhere it does nothing.
+    ensureDevSession()
+      .catch(() => false)
+      .then(() => supabase.auth.getSession())
+      .then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);

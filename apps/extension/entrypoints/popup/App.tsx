@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { CreateGoalInput, GoalLevel } from '@goalgist/shared';
 import { api, getLastGoalId, setLastGoalId, type Goal } from '@/lib/api';
-import { signInWithGoogle, signInWithPasswordForDev, signOut } from '@/lib/auth';
+import { ensureDevSession, signInWithGoogle, signInWithPasswordForDev, signOut } from '@/lib/auth';
 import { captureActiveTab } from '@/lib/capture';
 import { readActivePage, type PageInfo } from '@/lib/page';
 import { supabase } from '@/lib/supabase';
@@ -18,7 +18,11 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    // In `pnpm dev:ext` builds this signs in as the local dev user first; elsewhere it does nothing.
+    ensureDevSession()
+      .catch(() => false)
+      .then(() => supabase.auth.getSession())
+      .then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
