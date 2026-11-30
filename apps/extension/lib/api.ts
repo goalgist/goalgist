@@ -101,6 +101,8 @@ export const api = {
     request<{ source: Source }>('/api/sources', { method: 'POST', body: JSON.stringify(input) }).then((r) => r.source),
   listSources: (goalId: string) =>
     request<{ sources: Source[] }>(`/api/goals/${goalId}/sources`).then((r) => r.sources),
+  refreshGist: (goalId: string) =>
+    request<{ started: boolean }>(`/api/goals/${goalId}/refresh-gist`, { method: 'POST' }),
   retrySource: (id: string) => request<{ source: { id: string } }>(`/api/sources/${id}/retry`, { method: 'POST' }),
   overview: (goalId: string) => request<Overview>(`/api/goals/${goalId}/overview`),
   ask: (goalId: string, message: string) =>

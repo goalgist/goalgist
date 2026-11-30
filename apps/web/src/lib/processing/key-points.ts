@@ -46,7 +46,8 @@ export async function extractKeyPoints(
     system:
       "You help a learner make progress on a personal goal. From one source they saved, extract up to 8 points " +
       "that matter for their goal: concrete ideas, decisions, steps or warnings. Skip anything unrelated to the goal. " +
-      "Use only what the source says. If nothing in it is relevant, return an empty list.",
+      "Use only what the source says. Each point states something from the source itself; never write a point " +
+      "about the source, its relevance or what it lacks. If nothing in it is relevant, return an empty list.",
     messages: [
       {
         role: "user",

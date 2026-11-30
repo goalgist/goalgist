@@ -10,14 +10,36 @@ const BRIEF_SECTIONS: { key: keyof Omit<Brief, 'updatedAt'>; title: string }[] =
 ];
 
 export function CoachTab({
+  goalId,
   overview,
   readyCount,
   onChange,
 }: {
+  goalId: string;
   overview: Overview | null;
   readyCount: number;
   onChange: () => void;
 }) {
+  const [gisting, setGisting] = useState<'idle' | 'working' | 'error'>('idle');
+
+  // Saves made before coaching was set up have no gist yet: offer to fill it in, then reload as it arrives.
+  async function getGist() {
+    setGisting('working');
+    try {
+      await api.refreshGist(goalId);
+      for (let i = 0; i < 30; i++) {
+        await new Promise((r) => setTimeout(r, 4000));
+        onChange();
+        const next = await api.overview(goalId);
+        if (next.brief && next.nextSteps.some((s) => s.status === 'open')) break;
+      }
+      onChange();
+      setGisting('idle');
+    } catch {
+      setGisting('error');
+    }
+  }
+
   if (overview === null) return <p className="hint">Loading…</p>;
 
   const open = overview.nextSteps.filter((s) => s.status === 'open');
@@ -27,6 +49,16 @@ export function CoachTab({
 
   return (
     <div className="coach">
+      {readyCount > 0 && !hasBrief && open.length === 0 && (
+        <section className="coach-section gist-prompt">
+          <p>You have {readyCount} saved {readyCount === 1 ? 'source' : 'sources'} without a gist yet.</p>
+          <button className="button button-primary" disabled={gisting === 'working'} onClick={getGist}>
+            {gisting === 'working' ? 'Getting the gist…' : 'Get the gist of your saves'}
+          </button>
+          {gisting === 'working' && <p className="hint">This takes about a minute. Your brief and next steps appear here.</p>}
+          {gisting === 'error' && <p className="error">That didn’t start. Check the web app is running, then try again.</p>}
+        </section>
+      )}
       <section className="coach-section">
         <h2 className="section-title">Next steps</h2>
         {open.length === 0 && (

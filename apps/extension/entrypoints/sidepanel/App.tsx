@@ -194,7 +194,7 @@ function GoalView() {
           </nav>
 
           <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tab-panel">
-            {tab === 'coach' && <CoachTab overview={overview} readyCount={readyCount} onChange={loadOverview} />}
+            {tab === 'coach' && <CoachTab goalId={goal.id} overview={overview} readyCount={readyCount} onChange={loadOverview} />}
             {tab === 'ask' && <AskTab goalId={goal.id} goalName={goal.name} overview={overview} readyCount={readyCount} />}
             {tab === 'saved' && (
               <SavedTab goalName={goal.name} sources={sources} onRetried={() => setReloadKey((k) => k + 1)} />

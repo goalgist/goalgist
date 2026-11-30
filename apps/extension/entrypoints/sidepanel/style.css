@@ -574,3 +574,14 @@ span.step-check-done::after {
 .panel-ask .thread {
   flex: 1;
 }
+
+/* Offer to fill in the gist for saves made before coaching was set up. */
+.gist-prompt {
+  padding: 14px 16px;
+  border-left: 3px solid var(--highlighter);
+  background: var(--paper-raised);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+}
+.gist-prompt .button {
+  align-self: flex-start;
+}
