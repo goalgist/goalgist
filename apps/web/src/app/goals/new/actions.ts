@@ -3,6 +3,8 @@
 import { CreateGoalInput } from "@goalgist/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/server";
 
 export type NewGoalState = { error?: string; values?: Record<string, string> };
@@ -37,6 +39,8 @@ export async function createGoal(_prev: NewGoalState, form: FormData): Promise<N
     .single();
   if (error || !goal) return { error: "The goal couldn’t be created. Try again.", values };
   // The sidebar lives in the /goals layout, which persists across pages; refresh it so the new goal shows.
+  const userId = auth.user.id;
+  after(() => track(userId, "goal_created", { goal_id: goal.id, level: input.level, surface: "web" }));
   revalidatePath("/goals", "layout");
   redirect(`/goals/${goal.id}`);
 }

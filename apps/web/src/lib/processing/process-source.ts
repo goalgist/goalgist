@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { chunkText, chunkTranscript } from "./chunk";
 import { embedTexts } from "./embed";
@@ -91,9 +92,16 @@ async function processSourceNow(sourceId: string): Promise<void> {
       console.error("processSource: coaching failed", sourceId, error);
     }
     if (spend > 0) await recordUsage(source.user_id, { spendUsd: spend });
+    await track(source.user_id, "source_processed", {
+      goal_id: source.goal_id,
+      type: source.type,
+      status: "ready",
+      key_points: keyPoints.length,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Processing failed";
     console.error("processSource failed", sourceId, error);
     await db.from("sources").update({ status: "failed", error: message.slice(0, 500) }).eq("id", sourceId);
+    await track(source.user_id, "source_processed", { goal_id: source.goal_id, type: source.type, status: "failed" });
   }
 }

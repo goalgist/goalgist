@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
 import { formatTime, sourceHref, timeAgo } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/supabase/user";
-import { updateStep } from "./actions";
+import { recordGoalOpen } from "@/lib/activity";
+import { setPaused, updateStep } from "./actions";
 
 type BriefItem = { text: string; sourceIds: string[] };
 type Brief = Record<"knowns" | "insights" | "openQuestions" | "decisions", BriefItem[]>;
@@ -50,10 +51,10 @@ async function GoalPageContent({ params }: PageProps<"/goals/[id]">) {
   // Relative times ("8 h ago") read the clock, so this renders per request.
   await connection();
   const { id } = await params;
-  const { supabase } = await requireUser(`/goals/${id}`);
+  const { supabase, user } = await requireUser(`/goals/${id}`);
 
   const [{ data: goal }, { data: brief }, { data: steps }, { data: sources }] = await Promise.all([
-    supabase.from("goals").select("id, name, finish_line, level, hours_per_week").eq("id", id).maybeSingle(),
+    supabase.from("goals").select("id, name, finish_line, level, hours_per_week, paused_at").eq("id", id).maybeSingle(),
     supabase.from("briefs").select("content, updated_at").eq("goal_id", id).maybeSingle(),
     supabase
       .from("next_steps")
@@ -68,6 +69,7 @@ async function GoalPageContent({ params }: PageProps<"/goals/[id]">) {
       .order("created_at", { ascending: false }),
   ]);
   if (!goal) notFound();
+  after(() => recordGoalOpen(supabase, user.id, goal.id, "web"));
 
   const sourceById = new Map((sources ?? []).map((s) => [s.id, s]));
   const open = (steps ?? []).filter((s) => s.status === "open");
@@ -113,6 +115,26 @@ async function GoalPageContent({ params }: PageProps<"/goals/[id]">) {
             <dd>{LEVEL_LABEL[goal.level] ?? goal.level}</dd>
           </div>
         </dl>
+        <form action={setPaused} className="goal-pause">
+          <input type="hidden" name="id" value={goal.id} />
+          {goal.paused_at ? (
+            <>
+              <span className="badge badge-neutral">Paused</span>
+              <span className="muted">No emails about this goal.</span>
+              <input type="hidden" name="paused" value="0" />
+              <button className="btn btn-secondary btn-sm" type="submit">
+                Resume
+              </button>
+            </>
+          ) : (
+            <>
+              <input type="hidden" name="paused" value="1" />
+              <button className="btn btn-ghost btn-sm" type="submit">
+                Pause emails for this goal
+              </button>
+            </>
+          )}
+        </form>
       </header>
 
       <div className="goal-layout">

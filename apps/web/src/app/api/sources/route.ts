@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { track } from "@/lib/analytics";
 import { SaveSourceInput } from "@goalgist/shared";
 import { authenticate } from "@/lib/api/auth";
 import { json, preflight } from "@/lib/api/cors";
@@ -53,6 +54,8 @@ export async function POST(request: Request) {
 
   await recordUsage(auth.user.id, { saves: 1 });
   after(() => processSource(source.id));
+  const userId = auth.user.id;
+  after(() => track(userId, "source_saved", { goal_id: source.goal_id, type: source.type, has_note: !!input.note }));
 
   return json(request, { source }, 201);
 }

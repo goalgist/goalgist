@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { track } from "@/lib/analytics";
 import { z } from "zod";
 import { authenticate } from "@/lib/api/auth";
 import { json, preflight } from "@/lib/api/cors";
@@ -34,6 +35,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .maybeSingle();
   if (error) return json(request, { error: "could_not_update" }, 500);
   if (!step) return json(request, { error: "not_found" }, 404);
+  const actor = auth.user.id;
+  after(() =>
+    track(actor, "next_step_updated", {
+      goal_id: step.goal_id,
+      status: parsed.data.status ?? null,
+      feedback: parsed.data.feedback ?? null,
+      surface: "extension",
+    }),
+  );
 
   if (parsed.data.status === "done" || parsed.data.status === "dismissed") {
     const userId = auth.user.id;

@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { z } from "zod";
+import { track } from "@/lib/analytics";
 import { authenticate } from "@/lib/api/auth";
 import { json, preflight } from "@/lib/api/cors";
 import { answerQuestion, type Passage } from "@/lib/coaching/chat";
@@ -83,6 +85,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // Nothing saved yet: no model call needed.
   if (passages.length === 0) {
     const { data: reply } = await store("assistant", NOT_FOUND, [], new Date(now + 1).toISOString());
+    const asker = auth.user.id;
+    after(() => track(asker, "question_asked", { goal_id: goalId, tier, grounded: false, citations: 0 }));
     return json(request, { userMessage, message: { ...reply, citations: [] }, tier });
   }
 
@@ -137,6 +141,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { data: reply } = await store("assistant", answer, chunkIds, new Date(Date.now()).toISOString());
   const citationMap = await resolveCitations(auth.supabase, chunkIds);
+  const asker = auth.user.id;
+  after(() => track(asker, "question_asked", { goal_id: goalId, tier, grounded, citations: chunkIds.length }));
 
   return json(request, {
     userMessage,

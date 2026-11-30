@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { track } from "@/lib/analytics";
 import { topUpNextSteps } from "@/lib/coaching/next-steps";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +25,17 @@ export async function updateStep(form: FormData) {
   if (!auth.user) return;
   const { data: step } = await supabase.from("next_steps").update(patch).eq("id", id).select("goal_id").maybeSingle();
 
+  if (step) {
+    const actor = auth.user.id;
+    after(() =>
+      track(actor, "next_step_updated", {
+        goal_id: step.goal_id,
+        status: patch.status ?? null,
+        feedback: patch.feedback ?? null,
+        surface: "web",
+      }),
+    );
+  }
   if (step && (patch.status === "done" || patch.status === "dismissed")) {
     const userId = auth.user.id;
     after(async () => {
@@ -37,4 +49,25 @@ export async function updateStep(form: FormData) {
   }
   // Refresh the page and the sidebar, whose step counts change too.
   revalidatePath("/goals", "layout");
+}
+
+/** Pauses or resumes a goal. A paused goal gets no digest, nudge or check-in emails. */
+export async function setPaused(form: FormData) {
+  const id = String(form.get("id") ?? "");
+  const paused = form.get("paused") === "1";
+  if (!id) return;
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return;
+  const { data: goal } = await supabase
+    .from("goals")
+    .update({ paused_at: paused ? new Date().toISOString() : null })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (goal) {
+    const userId = auth.user.id;
+    after(() => track(userId, paused ? "goal_paused" : "goal_resumed", { goal_id: id, via: "web" }));
+  }
+  revalidatePath(`/goals/${id}`);
 }

@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { recordGoalOpen } from "@/lib/activity";
 import { authenticate } from "@/lib/api/auth";
 import { json, preflight } from "@/lib/api/cors";
 import { resolveCitations } from "@/lib/coaching/citations";
@@ -12,6 +14,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const auth = await authenticate(request);
   if (!auth) return json(request, { error: "unauthorized" }, 401);
   const { id: goalId } = await params;
+  const { supabase, user } = auth;
+  after(() => recordGoalOpen(supabase, user.id, goalId, "extension"));
 
   const [{ data: brief }, { data: steps }, { data: messages }, { data: sources }, usage] = await Promise.all([
     auth.supabase.from("briefs").select("content, updated_at").eq("goal_id", goalId).maybeSingle(),
