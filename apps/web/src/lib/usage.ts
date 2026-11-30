@@ -3,10 +3,16 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export type Tier = "free" | "pro";
 
+/**
+ * Optional ceiling on AI spend per account per day, applied on top of each tier's cap.
+ * Useful in development (for example DAILY_SPEND_CAP_USD=0.10) to keep testing cheap.
+ */
+const SPEND_CEILING = Number(process.env.DAILY_SPEND_CAP_USD) > 0 ? Number(process.env.DAILY_SPEND_CAP_USD) : Infinity;
+
 /** Daily limits per tier (from the product plan). Pro's message cap is a hidden fair-use limit. */
 export const LIMITS: Record<Tier, { goodMessages: number; saves: number; spendUsd: number }> = {
-  free: { goodMessages: 15, saves: 10, spendUsd: 0.25 },
-  pro: { goodMessages: 200, saves: 500, spendUsd: 3 },
+  free: { goodMessages: 15, saves: 10, spendUsd: Math.min(0.25, SPEND_CEILING) },
+  pro: { goodMessages: 200, saves: 500, spendUsd: Math.min(3, SPEND_CEILING) },
 };
 
 export type UsageToday = {

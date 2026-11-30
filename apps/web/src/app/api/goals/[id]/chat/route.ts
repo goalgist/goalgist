@@ -4,7 +4,7 @@ import { json, preflight } from "@/lib/api/cors";
 import { answerQuestion, type Passage } from "@/lib/coaching/chat";
 import { resolveCitations } from "@/lib/coaching/citations";
 import { goalSummary, type GoalRow } from "@/lib/coaching/context";
-import { embedTexts } from "@/lib/processing/embed";
+import { EmbeddingRateLimitError, embedTexts } from "@/lib/processing/embed";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUsageToday, LIMITS, recordUsage } from "@/lib/usage";
 
@@ -81,7 +81,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
   } catch (error) {
     console.error("chat: retrieval failed", error);
-    return json(request, { error: "retrieval_failed", message: "Searching your saves failed. Try again in a moment." }, 502);
+    const message =
+      error instanceof EmbeddingRateLimitError
+        ? "Search is busy: the embeddings service's rate limit was reached. Try again in a minute."
+        : "Searching your saves failed. Try again in a moment.";
+    return json(request, { error: "retrieval_failed", message }, 503);
   }
 
   const { data: userMessage } = await store("user", question, [], new Date(now).toISOString());

@@ -10,6 +10,14 @@ export const MODELS = {
   processing: process.env.CLAUDE_PROCESSING_MODEL ?? "claude-haiku-5-5",
 } as const;
 
+/**
+ * Server-side refusal fallback ("fallbacks": "default") exists only on some models.
+ * Haiku 5.5 has none, so a cheaper chat model must not send it.
+ */
+export function supportsServerFallback(model: string): boolean {
+  return /^claude-(opus-5-5|opus-5|sonnet-5-5|fable-5)/.test(model);
+}
+
 /** USD per million tokens (input, output). Haiku 5.5 is priced for prompts up to 100K tokens. */
 const PRICES: Record<string, [number, number]> = {
   "claude-opus-5-5": [4, 20],

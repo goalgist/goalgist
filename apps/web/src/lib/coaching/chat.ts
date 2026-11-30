@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { costUsd, MODELS } from "@/lib/ai/models";
+import { costUsd, MODELS, supportsServerFallback } from "@/lib/ai/models";
 
 export type Passage = { chunkId: string; text: string; title: string; type: string; timestampSec: number | null };
 export type HistoryMessage = { role: "user" | "assistant"; content: string };
@@ -55,8 +55,8 @@ export async function answerQuestion(input: {
       effort: (process.env.CLAUDE_CHAT_EFFORT as "low" | "medium" | "high" | undefined) ?? "low",
       format: betaZodOutputFormat(ChatOutput),
     },
-    // On the good model, a policy decline is retried on a fallback model inside the same call.
-    ...(input.tier === "good" ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+    // Where the model supports it, a policy decline is retried on a fallback model inside the same call.
+    ...(supportsServerFallback(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     system: SYSTEM,
     messages: [...input.history, { role: "user", content: context }],
   });

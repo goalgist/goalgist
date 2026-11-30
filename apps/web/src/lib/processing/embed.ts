@@ -44,8 +44,11 @@ function normalise(v: number[]): number[] {
 
 /** Smaller batches than OpenAI: the free tier also limits tokens per minute, so progress comes in steps. */
 const GEMINI_BATCH = 25;
-/** Longest we keep waiting on rate limits for one call, inside the 300 s processing budget. */
-const GEMINI_MAX_WAIT_MS = 200_000;
+/**
+ * Longest we keep waiting on rate limits: background saves can wait (inside the 300 s processing budget);
+ * a chat question can't, since someone is waiting for the answer.
+ */
+const GEMINI_MAX_WAIT_MS: Record<EmbeddingPurpose, number> = { document: 200_000, query: 8_000 };
 
 export class EmbeddingRateLimitError extends Error {}
 
@@ -81,7 +84,7 @@ async function embedWithGemini(texts: string[], purpose: EmbeddingPurpose): Prom
 
       if (res.status === 429 || res.status === 503) {
         const delay = retryDelayMs(await res.text().catch(() => ""), attempt);
-        if (waitedMs + delay > GEMINI_MAX_WAIT_MS) {
+        if (waitedMs + delay > GEMINI_MAX_WAIT_MS[purpose]) {
           throw new EmbeddingRateLimitError(
             "Gemini's rate limit was reached (free-tier quota). Wait a minute, then use Try again.",
           );
