@@ -37,6 +37,8 @@ export type EmailJobOptions = {
   /** Development only: just this user, and optionally one email kind for one goal regardless of the schedule. */
   onlyEmail?: string;
   force?: { kind: EmailKind; goalId: string };
+  /** Development only: deliver to this address instead of the user's own, to try an email in a real inbox. */
+  sendTo?: string;
 };
 
 export type EmailJobResult = {
@@ -150,7 +152,7 @@ async function runForUser(
     let providerId: string | null = null;
     try {
       providerId = await sendEmail({
-        to: user.email,
+        to: options.sendTo ?? user.email,
         subject: email.subject,
         html: email.html,
         text: email.text,

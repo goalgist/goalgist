@@ -12,7 +12,8 @@ const KINDS: EmailKind[] = ["digest", "nudge", "checkin"];
  * Query options:
  * - dry=1: plan and render without sending.
  * - Development only: now=<ISO date> to pretend it's another day, email=<address> for one user,
- *   and kind=digest|nudge|checkin with goal=<id> to send one email regardless of the schedule.
+ *   kind=digest|nudge|checkin with goal=<id> to send one email regardless of the schedule,
+ *   and to=<address> to deliver it to another inbox.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -32,12 +33,18 @@ export async function GET(request: Request) {
     return Response.json({ error: "kind needs one of digest, nudge, checkin and a goal id" }, { status: 400 });
   }
 
+  const sendTo = dev ? params.get("to") : null;
+  if (sendTo && (!kind || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sendTo))) {
+    return Response.json({ error: "to needs a valid address, plus kind and goal (one email only)" }, { status: 400 });
+  }
+
   const result = await runEmailJob({
     now,
     appUrl: appUrl(request),
     dryRun: params.get("dry") === "1",
     onlyEmail: (dev && params.get("email")) || undefined,
     force: kind && goalId ? { kind, goalId } : undefined,
+    sendTo: sendTo ?? undefined,
   });
   return Response.json(result);
 }
